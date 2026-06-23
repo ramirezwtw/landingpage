@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCRUM-47 - Seccion Comunidad</title>
+  <style>
+    :root {
+      --bg: #090d18;
+      --card: #141c31;
+      --border: rgba(255,255,255,.12);
+      --text: #f8fafc;
+      --text-secondary: #94a3b8;
+      --success: #22c55e;
+      --secondary: #c084fc;
+      --accent: #a855f7;
+      --gradient-btn: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+      --gradient-hero: linear-gradient(135deg, #f8fafc 0%, #c084fc 45%, #a855f7 100%);
+      --glow-sm: 0 0 18px rgba(124,58,237,.28);
+      --radius-lg: 16px;
+      --transition: .2s ease;
+      --transition-md: .28s ease;
+      --font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+    }
+
+    .section { padding: 84px 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    .section-header { max-width: 760px; margin: 0 auto 48px; text-align: center; }
+
+    .section-label {
+      margin-bottom: 12px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      margin-bottom: 14px;
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1.05;
+      letter-spacing: -.03em;
+    }
+
+    .section-subtitle {
+      color: var(--text-secondary);
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    .gradient-text {
+      background: var(--gradient-hero);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn-primary {
+      min-height: 46px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 20px;
+      background: var(--gradient-btn);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .comunidad { overflow: hidden; }
+
+    .comunidad-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 48px;
+    }
+
+    .com-stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: border-color var(--transition), transform var(--transition-md), box-shadow var(--transition-md);
+    }
+
+    .com-stat-card:hover {
+      border-color: rgba(124,58,237,.4);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.3), var(--glow-sm);
+    }
+
+    .com-stat-icon {
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-lg);
+      background: rgba(124,58,237,.1);
+      border: 1px solid rgba(124,58,237,.15);
+      color: var(--secondary);
+    }
+
+    .com-stat-num {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -.04em;
+      line-height: 1;
+      background: var(--gradient-hero);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .com-stat-label {
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .comunidad-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 48px;
+    }
+
+    .com-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color var(--transition), transform var(--transition-md), box-shadow var(--transition-md);
+    }
+
+    .com-card:hover {
+      border-color: rgba(124,58,237,.35);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.3), var(--glow-sm);
+    }
+
+    .com-card-featured {
+      border-color: rgba(124,58,237,.25);
+      background: linear-gradient(135deg, rgba(124,58,237,.08) 0%, var(--card) 100%);
+    }
+
+    .com-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .com-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--gradient-btn);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .com-avatar-accent { background: linear-gradient(135deg, #a855f7, #c084fc); }
+    .com-name { color: var(--text); font-size: 13px; font-weight: 700; }
+    .com-time { color: var(--text-secondary); font-size: 11px; }
+
+    .com-tag {
+      margin-left: auto;
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .com-tag-new { color: var(--success); background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.2); }
+    .com-tag-hot { color: #f59e0b; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.2); }
+    .com-tag-solved { color: var(--secondary); background: rgba(168,85,247,.1); border: 1px solid rgba(168,85,247,.2); }
+
+    .com-card-title {
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .com-card-preview {
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      line-height: 1.65;
+      flex: 1;
+    }
+
+    .com-card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .comunidad-cta {
+      display: flex;
+      justify-content: center;
+    }
+
+    @media (max-width: 1024px) {
+      .comunidad-stats { grid-template-columns: repeat(2, 1fr); }
+      .comunidad-cards { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      .comunidad-cards { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .comunidad-stats { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section class="section comunidad" id="comunidad" aria-labelledby="com-title">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-label">Comunidad</div>
+        <h2 class="section-title" id="com-title">Unete a la Comunidad<br><span class="gradient-text">TechZone</span></h2>
+        <p class="section-subtitle">Una comunidad activa de entusiastas del hardware. Comparte builds, resuelve dudas y descubre las ultimas tendencias tecnologicas.</p>
+      </div>
+
+      <div class="comunidad-stats">
+        <div class="com-stat-card">
+          <div class="com-stat-icon" aria-hidden="true">US</div>
+          <div class="com-stat-num">5,000+</div>
+          <div class="com-stat-label">Usuarios registrados</div>
+        </div>
+        <div class="com-stat-card">
+          <div class="com-stat-icon" aria-hidden="true">PC</div>
+          <div class="com-stat-num">12,000+</div>
+          <div class="com-stat-label">Configuraciones compartidas</div>
+        </div>
+        <div class="com-stat-card">
+          <div class="com-stat-icon" aria-hidden="true">QA</div>
+          <div class="com-stat-num">3,400+</div>
+          <div class="com-stat-label">Temas en el foro</div>
+        </div>
+        <div class="com-stat-card">
+          <div class="com-stat-icon" aria-hidden="true">OK</div>
+          <div class="com-stat-num">98%</div>
+          <div class="com-stat-label">Satisfaccion de usuarios</div>
+        </div>
+      </div>
+
+      <div class="comunidad-cards">
+        <article class="com-card">
+          <div class="com-card-header">
+            <div class="com-avatar"><span>MC</span></div>
+            <div><div class="com-name">Miguel Castro</div><div class="com-time">Hace 2 horas</div></div>
+            <span class="com-tag com-tag-new">Nuevo</span>
+          </div>
+          <h4 class="com-card-title">RTX 4070 o RX 7800 XT para 1440p gaming?</h4>
+          <p class="com-card-preview">Estoy armando un build de 1440p y no se si ir con NVIDIA o AMD. El precio de la 7800XT es mejor pero el DLSS me parece muy util para los titulos mas recientes.</p>
+          <div class="com-card-meta"><span>24 respuestas</span><span>312 vistas</span><span>18 likes</span></div>
+        </article>
+
+        <article class="com-card com-card-featured">
+          <div class="com-card-header">
+            <div class="com-avatar com-avatar-accent"><span>LP</span></div>
+            <div><div class="com-name">Laura Perez</div><div class="com-time">Hace 5 horas</div></div>
+            <span class="com-tag com-tag-hot">Trending</span>
+          </div>
+          <h4 class="com-card-title">Mi build Ryzen 9 7900X + RTX 4080 - Review completa tras 3 meses</h4>
+          <p class="com-card-preview">Despues de 3 meses puedo decir que TechZone acerto al 100%. Temperaturas estables, sin cuellos de botella y rendimiento increible en Premiere Pro y Blender.</p>
+          <div class="com-card-meta"><span>87 respuestas</span><span>1,240 vistas</span><span>156 likes</span></div>
+        </article>
+
+        <article class="com-card">
+          <div class="com-card-header">
+            <div class="com-avatar"><span>JT</span></div>
+            <div><div class="com-name">Javier Torres</div><div class="com-time">Hace 1 dia</div></div>
+            <span class="com-tag com-tag-solved">Resuelto</span>
+          </div>
+          <h4 class="com-card-title">Guia definitiva: Como elegir fuente de poder sin errores</h4>
+          <p class="com-card-preview">Muchos se equivocan calculando el wattaje. Aqui una guia paso a paso para elegir la PSU correcta segun tu GPU y CPU sin malgastar dinero.</p>
+          <div class="com-card-meta"><span>41 respuestas</span><span>876 vistas</span><span>93 likes</span></div>
+        </article>
+      </div>
+
+      <div class="comunidad-cta">
+        <a href="#registro" class="btn-primary">Explorar Comunidad</a>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

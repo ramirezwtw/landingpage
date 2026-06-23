@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCRUM-49 - Chatbot</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #10172a;
+      --card: #141c31;
+      --border: rgba(255,255,255,.12);
+      --text: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #a855f7;
+      --secondary: #c084fc;
+      --success: #22c55e;
+      --gradient-btn: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+      --glow: 0 0 26px rgba(124,58,237,.32);
+      --glow-sm: 0 0 14px rgba(124,58,237,.28);
+      --glow-lg: 0 0 42px rgba(124,58,237,.42);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-xl: 20px;
+      --transition: .2s ease;
+      --font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--bg);
+      font-family: var(--font);
+    }
+
+    .chatbot-wrapper {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    .chatbot-toggle {
+      width: 58px;
+      height: 58px;
+      border: none;
+      border-radius: 50%;
+      background: var(--gradient-btn);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 32px rgba(124,58,237,.55), var(--glow);
+      transition: transform var(--transition), box-shadow var(--transition);
+      position: relative;
+      animation: glowPulse 2.4s ease-in-out infinite;
+    }
+
+    .chatbot-toggle:hover {
+      transform: scale(1.08);
+      box-shadow: 0 12px 44px rgba(124,58,237,.7), var(--glow-lg);
+    }
+
+    .chatbot-icon-close { display: none; }
+    .chatbot-wrapper.open .chatbot-icon-chat { display: none; }
+    .chatbot-wrapper.open .chatbot-icon-close { display: block; }
+
+    .chatbot-notif {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--bg);
+      border-radius: 50%;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chatbot-wrapper.open .chatbot-notif { display: none; }
+
+    .chatbot-panel {
+      width: 360px;
+      max-height: 520px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background: var(--card);
+      box-shadow: 0 24px 72px rgba(0,0,0,.6), var(--glow);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(16px) scale(.96);
+      pointer-events: none;
+      transition: opacity .25s cubic-bezier(.4,0,.2,1), transform .25s cubic-bezier(.4,0,.2,1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chatbot-wrapper.open .chatbot-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: all;
+    }
+
+    .chatbot-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(124,58,237,.2) 0%, rgba(168,85,247,.1) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .chatbot-header-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chatbot-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--gradient-btn);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--glow-sm);
+      flex-shrink: 0;
+    }
+
+    .chatbot-name {
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .chatbot-status {
+      color: var(--success);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background: currentColor;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .chatbot-close {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chatbot-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-msg { display: flex; }
+    .chat-msg.chat-bot { justify-content: flex-start; }
+    .chat-msg.chat-user { justify-content: flex-end; }
+
+    .chat-bubble {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .chat-bubble p { margin: 0; }
+
+    .chat-bot .chat-bubble {
+      border: 1px solid rgba(124,58,237,.2);
+      border-bottom-left-radius: 4px;
+      background: rgba(124,58,237,.15);
+      color: var(--text);
+    }
+
+    .chat-user .chat-bubble {
+      border-bottom-right-radius: 4px;
+      background: var(--gradient-btn);
+      color: #fff;
+    }
+
+    .chat-quick-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chat-option {
+      border: 1px solid rgba(124,58,237,.3);
+      border-radius: 20px;
+      background: transparent;
+      color: var(--secondary);
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+    }
+
+    .chat-option:hover {
+      background: rgba(124,58,237,.15);
+      border-color: var(--secondary);
+      color: var(--accent);
+    }
+
+    .chatbot-input-wrap {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      flex-shrink: 0;
+    }
+
+    .chatbot-input {
+      min-width: 0;
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      outline: none;
+      padding: 8px 12px;
+    }
+
+    .chatbot-send {
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--gradient-btn);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .chat-typing {
+      width: fit-content;
+      border: 1px solid rgba(124,58,237,.15);
+      border-radius: 16px;
+      border-bottom-left-radius: 4px;
+      background: rgba(124,58,237,.1);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 14px;
+    }
+
+    .chat-typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--secondary);
+      animation: cbTyping 1.2s ease-in-out infinite;
+    }
+
+    .chat-typing span:nth-child(2) { animation-delay: .2s; }
+    .chat-typing span:nth-child(3) { animation-delay: .4s; }
+
+    @keyframes cbTyping {
+      0%, 100% { opacity: .3; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-4px); }
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 8px 32px rgba(124,58,237,.45), var(--glow); }
+      50% { box-shadow: 0 10px 42px rgba(124,58,237,.7), var(--glow-lg); }
+    }
+
+    @media (max-width: 768px) {
+      .chatbot-panel { width: calc(100vw - 48px); }
+    }
+
+    @media (max-width: 480px) {
+      .chatbot-wrapper { bottom: 16px; right: 16px; }
+      .chatbot-panel { width: calc(100vw - 32px); max-height: 460px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="chatbot-wrapper" id="chatbotWrapper" role="complementary" aria-label="Asistente virtual TechZone">
+    <div class="chatbot-panel" id="chatbotPanel" aria-hidden="true" role="dialog" aria-labelledby="chatbot-heading">
+      <div class="chatbot-header">
+        <div class="chatbot-header-info">
+          <div class="chatbot-avatar" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2l1.8 5.4H17l-4.5 3.3 1.7 5.3L10 13l-5.2 3 1.7-5.3L2 7.4h5.2L10 2z" fill="#A855F7"/></svg>
+          </div>
+          <div>
+            <div class="chatbot-name" id="chatbot-heading">TechZone AI</div>
+            <div class="chatbot-status"><span class="status-dot" aria-hidden="true"></span>En linea</div>
+          </div>
+        </div>
+        <button class="chatbot-close" id="chatbotClose" aria-label="Cerrar chat">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="chatbot-messages" id="chatbotMessages" aria-live="polite">
+        <div class="chat-msg chat-bot">
+          <div class="chat-bubble"><p>Hola, soy el asistente virtual de <strong>TechZone</strong>. Que tipo de PC estas buscando?</p></div>
+        </div>
+        <div class="chat-quick-options" id="chatQuickOptions" role="group" aria-label="Opciones rapidas">
+          <button class="chat-option" data-query="gamer">PC Gamer</button>
+          <button class="chat-option" data-query="oficina">PC Oficina</button>
+          <button class="chat-option" data-query="programacion">Programacion</button>
+          <button class="chat-option" data-query="diseno">Diseno</button>
+        </div>
+      </div>
+      <div class="chatbot-input-wrap">
+        <input type="text" class="chatbot-input" id="chatbotInput" placeholder="Escribe tu pregunta..." aria-label="Escribe tu mensaje" maxlength="200" />
+        <button class="chatbot-send" id="chatbotSend" aria-label="Enviar mensaje">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14 8H2M10 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="chatbot-toggle" id="chatbotToggle" aria-label="Abrir asistente virtual" aria-expanded="false">
+      <svg class="chatbot-icon-chat" width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M20 13.5c0 1.2-.8 2.5-2.5 2.5H7L2 21V5.5C2 4 3 3 4.5 3h13C19.2 3 20 4 20 5.5v8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <svg class="chatbot-icon-close" width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M4 4l14 14M18 4 4 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span class="chatbot-notif" aria-hidden="true">1</span>
+    </button>
+  </div>
+
+  <script>
+    const chatbotToggle = document.getElementById('chatbotToggle');
+    const chatbotWrapper = document.getElementById('chatbotWrapper');
+    const chatbotClose = document.getElementById('chatbotClose');
+    const chatbotPanel = document.getElementById('chatbotPanel');
+    const chatbotInput = document.getElementById('chatbotInput');
+    const chatbotSend = document.getElementById('chatbotSend');
+    const chatMessages = document.getElementById('chatbotMessages');
+
+    const cbResponses = {
+      gamer: {
+        text: 'Para una <strong>PC Gamer</strong>, analizamos tu resolucion objetivo y presupuesto. En que rango de precio estas pensando?',
+        opts: ['$500-$800 USD', '$800-$1,500 USD', '$1,500+ USD']
+      },
+      oficina: {
+        text: 'Para <strong>trabajo de oficina</strong>, optimizamos eficiencia y economia. Ideal para Office, videollamadas y tareas diarias. Que necesitas principalmente?',
+        opts: ['Solo quiero la torre', 'Setup completo', 'Laptop para llevar']
+      },
+      programacion: {
+        text: 'Excelente. Para <strong>programacion</strong>, priorizamos RAM (32GB+), CPU multinucleo y SSD NVMe rapido. Que tipo de desarrollo haces?',
+        opts: ['Web / Frontend', 'Backend / DevOps', 'IA / Data Science', 'Apps moviles']
+      },
+      diseno: {
+        text: 'Para <strong>diseno y edicion</strong>, necesitas GPU con buen rendimiento en render. Que software usas principalmente?',
+        opts: ['Adobe Photoshop / Illustrator', 'Premiere / After Effects', 'Blender / 3D', 'CAD / Arquitectura']
+      },
+      presupuesto_bajo: {
+        text: 'Con <strong>$500-$800 USD</strong> recomendamos builds con Ryzen 5 + RTX 3060 que dan excelentes FPS en 1080p. Muy buena relacion calidad/precio!',
+        opts: ['Ver builds disponibles', 'Ajustar presupuesto', 'Registrarme gratis']
+      },
+      presupuesto_medio: {
+        text: 'Rango ideal. Con <strong>$800-$1,500 USD</strong> accedes a builds 1440p de alto rendimiento con Ryzen 7 o Intel i7. Es la opcion mas popular.',
+        opts: ['Ver builds disponibles', 'Comparar opciones', 'Registrarme gratis']
+      },
+      presupuesto_alto: {
+        text: 'Con <strong>$1,500+ USD</strong> tienes builds con RTX 4080/4090 para 4K gaming, streaming profesional y trabajo sin limites.',
+        opts: ['Ver builds Pro', 'Ver workstations', 'Registrarme gratis']
+      },
+      default: {
+        text: 'Gracias por tu mensaje. Puedo ayudarte a encontrar la PC perfecta. Cual es tu principal caso de uso?',
+        opts: ['PC Gamer', 'PC Oficina', 'Programacion', 'Diseno']
+      }
+    };
+
+    function addMsg(html, type = 'bot') {
+      const wrap = document.createElement('div');
+      wrap.className = `chat-msg chat-${type}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-bubble';
+      bubble.innerHTML = html;
+      wrap.appendChild(bubble);
+      chatMessages.appendChild(wrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function showTyping() {
+      const el = document.createElement('div');
+      el.className = 'chat-msg chat-bot';
+      el.id = 'cbTyping';
+      el.innerHTML = '<div class="chat-typing"><span></span><span></span><span></span></div>';
+      chatMessages.appendChild(el);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function addOpts(opts) {
+      const wrap = document.createElement('div');
+      wrap.className = 'chat-quick-options';
+      opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'chat-option';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => {
+          wrap.remove();
+          addMsg(opt, 'user');
+          dispatch(opt);
+        });
+        wrap.appendChild(btn);
+      });
+      chatMessages.appendChild(wrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function respond(key) {
+      showTyping();
+      setTimeout(() => {
+        document.getElementById('cbTyping')?.remove();
+        const response = cbResponses[key] || cbResponses.default;
+        addMsg(response.text);
+        setTimeout(() => addOpts(response.opts), 250);
+      }, 900);
+    }
+
+    function dispatch(text) {
+      const lc = text.toLowerCase();
+      if (lc.includes('gamer') || lc.includes('gaming')) respond('gamer');
+      else if (lc.includes('oficina') || lc.includes('trabajo')) respond('oficina');
+      else if (lc.includes('program') || lc.includes('develop') || lc.includes('backend') || lc.includes('frontend') || lc.includes('web') || lc.includes('ia') || lc.includes('apps')) respond('programacion');
+      else if (lc.includes('diseno') || lc.includes('dise') || lc.includes('adobe') || lc.includes('blender') || lc.includes('cad')) respond('diseno');
+      else if (lc.includes('500') || lc.includes('800') || lc.includes('bajo')) respond('presupuesto_bajo');
+      else if (lc.includes('1,5') || lc.includes('1500') || lc.includes('medio')) respond('presupuesto_medio');
+      else if (lc.includes('pro') || lc.includes('alto') || lc.includes('3,000') || lc.includes('workstation')) respond('presupuesto_alto');
+      else if (lc.includes('registr') || lc.includes('gratis') || lc.includes('ver build') || lc.includes('comparar')) {
+        showTyping();
+        setTimeout(() => {
+          document.getElementById('cbTyping')?.remove();
+          addMsg('Perfecto. Crea tu cuenta gratis y accede a todas las recomendaciones personalizadas. <a href="#registro" style="color:var(--accent);font-weight:600">Crear cuenta</a>');
+        }, 700);
+      } else respond('default');
+    }
+
+    chatbotToggle.addEventListener('click', () => {
+      const open = chatbotWrapper.classList.toggle('open');
+      chatbotToggle.setAttribute('aria-expanded', open);
+      chatbotPanel.setAttribute('aria-hidden', !open);
+    });
+
+    chatbotClose.addEventListener('click', () => {
+      chatbotWrapper.classList.remove('open');
+      chatbotToggle.setAttribute('aria-expanded', false);
+      chatbotPanel.setAttribute('aria-hidden', true);
+    });
+
+    chatbotSend.addEventListener('click', sendMsg);
+    chatbotInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendMsg();
+    });
+
+    function sendMsg() {
+      const text = chatbotInput.value.trim();
+      if (!text) return;
+      document.getElementById('chatQuickOptions')?.remove();
+      addMsg(text, 'user');
+      chatbotInput.value = '';
+      dispatch(text);
+    }
+
+    document.querySelectorAll('.chat-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('chatQuickOptions')?.remove();
+        addMsg(btn.textContent, 'user');
+        dispatch(btn.dataset.query || btn.textContent);
+      });
+    });
+  </script>
+</body>
+</html>
